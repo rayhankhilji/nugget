@@ -5,7 +5,7 @@ import { emit } from "@tauri-apps/api/event";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { AskStarted } from "./api";
 import { ChatPage } from "./pages/Chat";
-import { byText, cleanup, click, flush, installDomShims, mockDaemon, render } from "./test/render";
+import { cleanup, click, flush, installDomShims, mockDaemon, render } from "./test/render";
 
 const year = new Date().getFullYear();
 
@@ -49,7 +49,7 @@ describe("how an Ask searched", () => {
     });
     const { container } = await render(<ChatPage />);
     await act(async () => setValue(container.querySelector<HTMLTextAreaElement>("#chat-input")!, "what about Tokyo last week?"));
-    await click(byText(container, "button", "Send"));
+    await click(container.querySelector<HTMLButtonElement>('button[aria-label="Send"]'));
     await flush();
     await answer("By the river [1] and maybe [2].");
 

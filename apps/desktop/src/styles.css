@@ -4952,3 +4952,592 @@ section[hidden] {
   font-weight: 700;
   vertical-align: -3px;
 }
+
+/* =============================================================================================
+   Craft pass (v4.1): the app as real software, not a brochure.
+   Type ramp (Geist; Fraunces only for the Home greeting and onboarding headlines):
+     12 meta · 13 dense rows and controls · 14 UI · 15/1.55 body · 16/1.6 conversation
+     20/600 section · 28/600 page title (−0.02em) · 44 Home greeting (Fraunces)
+   Elevations, exactly three:
+     canvas (no shadow) · raised (hairline + the faintest shadow) · floating (frosted glass +
+     a deep soft shadow: ⌘K, quick ask, toasts, menus). Nothing else casts a shadow.
+   Spacing on an 8pt grid; ultramarine only for the primary action, selection and live state.
+   ============================================================================================= */
+
+:root {
+  --elev-raised: 0 0 0 1px var(--heed-line), 0 1px 2px rgb(20 17 15 / 0.04);
+  --elev-float: 0 0 0 1px rgb(255 255 255 / 0.5) inset, 0 0 0 1px var(--heed-line), 0 24px 64px -16px rgb(14 14 40 / 0.28), 0 8px 24px -12px rgb(14 14 40 / 0.18);
+  --glass: color-mix(in srgb, var(--heed-surface) 78%, transparent);
+  --glass-blur: blur(24px) saturate(1.5);
+  --spring: cubic-bezier(0.3, 1.35, 0.5, 1);
+  --fs-body: 15px;
+  --lh-body: 1.55;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --elev-raised: 0 0 0 1px var(--heed-line), 0 1px 2px rgb(0 0 0 / 0.25);
+    --elev-float: 0 0 0 1px rgb(255 255 255 / 0.06) inset, 0 0 0 1px rgb(0 0 0 / 0.4), 0 28px 72px -16px rgb(0 0 0 / 0.7);
+    --glass: color-mix(in srgb, var(--heed-surface) 72%, transparent);
+  }
+}
+
+/* ---- Typography: Geist does the work. ---- */
+.page-header h1,
+.empty-title,
+.home-empty-title,
+.cloud-plans h3,
+.plan-price,
+.display {
+  font-family: var(--font);
+  font-variation-settings: normal;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.page-header h1 {
+  font-size: var(--fs-2xl);
+  line-height: 1.15;
+}
+
+.empty-title,
+.home-empty-title {
+  font-size: var(--fs-xl);
+}
+
+/* Home's greeting and onboarding's headlines keep Fraunces: the one editorial voice. */
+.page-home .page-header h1 {
+  font-family: var(--font-display);
+  font-variation-settings: var(--heed-display-settings);
+  font-weight: 340;
+  font-size: 44px;
+  letter-spacing: -0.025em;
+}
+
+.brief-prose .cited-text,
+.cited-text {
+  font-family: var(--font);
+  font-variation-settings: normal;
+  font-size: 16px;
+  line-height: 1.6;
+  letter-spacing: -0.005em;
+  color: var(--text);
+}
+
+.today-card-summary,
+.card-summary,
+.ob-lead,
+.needs-pane p,
+.action-item .today-diff {
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+}
+
+h2 {
+  letter-spacing: -0.01em;
+}
+
+/* ---- Elevations. ---- */
+.card,
+.cloud-conn,
+.cloud-app,
+.cloud-subscription,
+.cloud-plans > li,
+.citation,
+.ai-choice,
+.provider-status,
+.trial-card,
+.pg-empty {
+  box-shadow: var(--elev-raised);
+}
+
+.card .card,
+.needs-pane .card,
+.cloud-subscription .card {
+  box-shadow: none;
+}
+
+/* Controls are flat: a hairline, never a shadow. */
+.btn,
+.btn-primary,
+.btn:hover,
+.input,
+input,
+select,
+textarea,
+.chip {
+  box-shadow: none;
+}
+
+.btn-primary:active,
+.btn:active {
+  transform: scale(0.98);
+}
+
+/* Floating: frosted glass with a deep, soft shadow. */
+.dialog.palette,
+.toast,
+.quickask,
+.snooze-menu,
+dialog.dialog {
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--elev-float);
+  border: 0;
+}
+
+.toast {
+  background: color-mix(in srgb, var(--heed-ink) 86%, transparent);
+}
+
+/* ---- Focus rings animate in; lists give press feedback. ---- */
+:focus-visible {
+  animation: ring-in var(--dur-1) var(--ease-out);
+}
+
+@keyframes ring-in {
+  from {
+    outline-offset: 6px;
+    outline-color: transparent;
+  }
+}
+
+.needs-item,
+.result,
+.nav-item,
+.palette-option,
+.cloud-app,
+.home-suggestion {
+  transition:
+    transform var(--dur-1) var(--ease-out),
+    background-color var(--dur-1) var(--ease-out);
+}
+
+.needs-item:active,
+.result:active,
+.nav-item:active,
+.palette-option:active,
+.home-suggestion:active {
+  transform: scale(0.98);
+}
+
+/* ---- Loading is a skeleton shimmer, never a spinner in content. ---- */
+.pg-skeleton {
+  background: linear-gradient(90deg, var(--hover) 0%, color-mix(in srgb, var(--heed-ink) 10%, transparent) 50%, var(--hover) 100%) 0 0 / 200% 100%;
+  animation: skeleton 1.4s linear infinite;
+}
+
+@keyframes skeleton {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+
+/* ---- Sidebar: a tone step, no border; one sliding selection pill. ---- */
+.sidebar {
+  border-inline-end-color: transparent;
+}
+
+@media (prefers-contrast: more) {
+  .sidebar {
+    border-inline-end: 1px solid var(--border);
+  }
+}
+
+.nav-pill {
+  position: absolute;
+  inset-inline: 0;
+  z-index: 0;
+  border-radius: var(--radius-small);
+  background: color-mix(in srgb, var(--heed-signal) 11%, transparent);
+  pointer-events: none;
+  transition:
+    transform 220ms var(--spring),
+    height 220ms var(--spring),
+    opacity var(--dur-1) linear;
+}
+
+.nav-pill-host {
+  position: relative;
+}
+
+.nav-pill-host .nav-item {
+  position: relative;
+  z-index: 1;
+}
+
+.nav-pill-host .nav-item[aria-current="page"] {
+  background: transparent;
+}
+
+/* The Needs you count pops once when something new arrives. */
+.nav-count.is-new {
+  animation: count-pop 520ms var(--spring);
+}
+
+@keyframes count-pop {
+  30% {
+    transform: scale(1.35);
+    background: var(--heed-signal);
+    color: var(--heed-on-signal);
+  }
+}
+
+/* ---- Dense lists (Vercel-like): 13px rows, hairlines, mono numbers and times. ---- */
+.needs-item,
+.result,
+.cloud-conn-sync,
+.provider-status > li,
+.citation {
+  font-size: var(--fs-sm);
+}
+
+.needs-item-title,
+.result-title {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+}
+
+.needs-item-kind,
+.result-meta,
+.action-meta,
+.cloud-conn-sync {
+  font-size: var(--fs-xs);
+}
+
+.result {
+  border-block-end: 1px solid var(--heed-line);
+}
+
+time,
+.mono-num,
+.nav-count,
+.page-count,
+.sync-pill-count,
+.usage-numbers,
+.palette-count {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- Home (Luma): one question, one large composer with a breathing glow, pills below. ---- */
+.page-home .page-header {
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  margin-block: var(--space-6) var(--space-5);
+}
+
+.page-home .page-header .page-actions {
+  position: absolute;
+  inset-block-start: var(--space-5);
+  inset-inline-end: var(--space-6);
+}
+
+.page-home {
+  position: relative;
+}
+
+.home-composer {
+  position: relative;
+  border: 0;
+  border-radius: 24px;
+  padding: var(--space-4) var(--space-5);
+  background: var(--surface);
+  box-shadow: var(--elev-raised);
+  isolation: isolate;
+}
+
+.home-composer::before {
+  content: "";
+  position: absolute;
+  inset: -48px 0; /* never wider than the column: no sideways scroll at 200% zoom */
+  z-index: -1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--heed-signal) 22%, transparent), transparent);
+  opacity: 0.55;
+  filter: blur(8px);
+  pointer-events: none;
+  transition: opacity var(--dur-3) var(--ease-out);
+}
+
+.home-composer:focus-within::before {
+  opacity: 1;
+  animation: glow-breathe 3.2s var(--ease-in) infinite alternate;
+}
+
+@keyframes glow-breathe {
+  to {
+    transform: scale(1.06);
+    opacity: 0.75;
+  }
+}
+
+.home-composer textarea {
+  font-size: 17px;
+  line-height: 1.5;
+  min-height: 72px;
+}
+
+.home-suggestions {
+  justify-content: center;
+  margin-block-start: var(--space-4);
+}
+
+.home-suggestion {
+  min-height: 32px;
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--heed-line-strong);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+}
+
+.home-suggestion:hover {
+  background: var(--heed-ink);
+  color: var(--heed-canvas);
+  box-shadow: none;
+}
+
+.home-suggestion:hover .icon {
+  color: inherit;
+}
+
+/* ---- ⌘K opens with a 0.98 scale and fade; its first rows stagger by 40ms. ---- */
+.dialog.palette[open] {
+  animation: float-in var(--dur-2) var(--ease-out);
+}
+
+@keyframes float-in {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+}
+
+.palette-option {
+  animation: fade-in var(--dur-2) var(--ease-out) both;
+}
+
+.palette-list {
+  min-height: 120px;
+}
+
+/* ---- Toasts spring up from the bottom. ---- */
+.toast {
+  animation: toast-spring 240ms var(--spring);
+}
+
+@keyframes toast-spring {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.98);
+  }
+}
+
+/* Approve collapses its row, Undo brings it back (view transitions, 220ms). */
+::view-transition-group(*) {
+  animation-duration: 220ms;
+  animation-timing-function: var(--ease-in);
+}
+
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: 220ms;
+}
+
+/* ---- Spatial order: the primary action ends the pane, the destructive one stands apart. ---- */
+.action-footer,
+.today-card-footer {
+  gap: var(--space-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :focus-visible,
+  .nav-count.is-new,
+  .home-composer:focus-within::before,
+  .dialog.palette[open],
+  .palette-option,
+  .toast,
+  .pg-skeleton {
+    animation: none;
+  }
+
+  .nav-pill,
+  .needs-item,
+  .result,
+  .nav-item,
+  .palette-option,
+  .home-suggestion {
+    transition: none;
+  }
+
+  .btn:active,
+  .needs-item:active,
+  .result:active,
+  .nav-item:active,
+  .palette-option:active,
+  .home-suggestion:active {
+    transform: none;
+  }
+
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none;
+  }
+}
+
+/* Card pane: dismiss and snooze at the start, the primary action last, where the eye ends. */
+.needs-pane .today-card-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.needs-pane .today-card-footer-end {
+  order: -1;
+  display: flex;
+  gap: var(--space-2);
+  margin-inline-end: auto;
+}
+
+.needs-pane .today-card-footer-end .btn-danger-ghost {
+  order: -1;
+}
+
+.needs-pane .today-proposed {
+  order: 2;
+}
+
+/* ---- Live work: the status line's shimmer, and words that fade in as they stream. ---- */
+.live-status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--fs-md);
+  color: var(--muted);
+}
+
+.live-status svg {
+  flex: none;
+}
+
+.live-shimmer {
+  background: linear-gradient(100deg, var(--muted) 0%, var(--muted) 40%, var(--text) 50%, var(--muted) 60%, var(--muted) 100%) 0 0 / 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: live-shimmer 1.6s linear infinite;
+}
+
+@keyframes live-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -150% 0;
+  }
+}
+
+.stream-word {
+  animation: fade-in 180ms var(--ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-shimmer {
+    animation: none;
+    background: none;
+    color: var(--muted);
+  }
+
+  .stream-word {
+    animation: none;
+  }
+}
+
+/* Craft pass, round 2: in dark the sky only hints, over a neutral near-black (no blue haze). */
+@media (prefers-color-scheme: dark) {
+  .page-home::before {
+    background:
+      linear-gradient(to bottom, rgb(12 12 18 / 0.7), var(--bg) 80%),
+      url("./brand/img/sky.webp") center 30% / cover no-repeat;
+    opacity: 0.45;
+    filter: saturate(0.6);
+  }
+}
+
+/* Connections, Vercel-style: one hairline table, aligned columns, a status dot, no cards. */
+.cloud-conns,
+.cloud-apps {
+  display: block;
+  max-width: 920px;
+  border-radius: var(--radius-lg, 12px);
+  background: var(--surface);
+  box-shadow: var(--elev-raised);
+  overflow: hidden;
+}
+
+.cloud-conns > li.cloud-conn,
+.cloud-apps > li.cloud-app {
+  display: grid;
+  grid-template-columns: 24px minmax(120px, 200px) 140px minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--space-3);
+  row-gap: 4px;
+  min-height: 52px;
+  padding: 8px var(--space-4);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  font-size: 13px;
+}
+
+.cloud-conns > li + li,
+.cloud-apps > li + li {
+  border-block-start: 1px solid var(--hairline);
+}
+
+.cloud-conn-head {
+  display: contents;
+}
+
+.cloud-conn-name,
+.cloud-app-name {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.cloud-conn-sync {
+  grid-column: 4;
+  grid-row: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.cloud-conn-meter,
+.cloud-conn > .note-error {
+  grid-column: 4 / -1;
+  grid-row: 2;
+}
+
+.cloud-conn-actions {
+  grid-column: 5;
+  grid-row: 1;
+  justify-self: end;
+}
+
+.cloud-conn .btn-ghost {
+  margin-inline-start: 0;
+}
+
+.cloud-apps > li.cloud-app {
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+}

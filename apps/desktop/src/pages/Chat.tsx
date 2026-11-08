@@ -26,6 +26,8 @@ import {
   type Tier,
 } from "../api";
 import { useAsync, useEvent, useOpener } from "../hooks";
+import { Icon } from "../components/Icon";
+import { LiveStatus } from "../components/Live";
 import { requestPage, usePendingChatAsk, usePendingChatHandover, usePendingChatOpen, usePendingNewChat } from "../hooks.nav";
 import { handoverCitations, handoverExpired } from "../quickask/handover";
 import { localityLabel, tierLabel } from "../format";
@@ -845,7 +847,7 @@ export function ChatPage() {
             <textarea
               id="chat-input"
               ref={inputRef}
-              rows={3}
+              rows={1}
               dir="auto"
               value={input}
               placeholder={t("chat.placeholder")}
@@ -854,12 +856,18 @@ export function ChatPage() {
               autoFocus
             />
             {active ? (
-              <button type="button" className="btn" onClick={stop} disabled={!active.streamId}>
-                {t("chat.stop")}
+              <button type="button" className="composer-send is-stop" onClick={stop} disabled={!active.streamId} aria-label={t("chat.stop")} title={t("chat.stop")}>
+                <span className="composer-stop-glyph" aria-hidden="true" />
               </button>
             ) : (
-              <button type="submit" className="btn btn-primary" disabled={!input.trim()}>
-                {t("chat.send")}
+              <button
+                type="submit"
+                className={input.trim() ? "composer-send is-ready" : "composer-send"}
+                disabled={!input.trim()}
+                aria-label={t("chat.send")}
+                title={t("chat.send")}
+              >
+                <Icon name="up" size={18} />
               </button>
             )}
           </form>
@@ -982,7 +990,7 @@ function MessageItem({
   return (
     <li className={`msg msg-${turn.role}`}>
       <div className="msg-meta">
-        {turn.role === "user" ? t("chat.you") : (turn.provider ?? t("app.name"))}
+        <span className="msg-who">{turn.role === "user" ? t("chat.you") : (turn.provider ?? t("app.name"))}</span>
         {turn.state === "cancelled" && <Badge tone="warn">{t("chat.stopped")}</Badge>}
         {turn.state === "done" && turn.tokens?.output != null && (
           <span className="muted small">{t("chat.tokens", { n: turn.tokens.output })}</span>
@@ -999,12 +1007,11 @@ function MessageItem({
         </div>
       ) : (
         <div className="msg-body msg-md" dir={textDir(turn.text)}>
-          {turn.text && <Markdown text={turn.text} onOpenLink={onOpenLink} citations={cite} />}
-          {streaming && <span className="caret" aria-hidden="true" />}
+          {turn.text && <Markdown text={turn.text} onOpenLink={onOpenLink} citations={cite} streaming={streaming} />}
           {reading ? (
-            <p className="muted small chat-reading">{t("chat.reading", { count: turn.citations!.length })}</p>
+            <LiveStatus label={t("chat.reading", { count: turn.citations!.length })} />
           ) : (
-            turn.state === "pending" && !turn.text && <span className="visually-hidden">{t("chat.waiting")}</span>
+            turn.state === "pending" && !turn.text && <LiveStatus label={t("quickAsk.thinking")} />
           )}
         </div>
       )}

@@ -300,6 +300,8 @@ export function CommandPalette({
                 role="option"
                 aria-selected={i === activeIndex}
                 className="palette-option"
+                // The first rows arrive one after another (40ms apart), the rest at once.
+                style={{ animationDelay: `${Math.min(i, 7) * 40}ms` }}
                 onMouseMove={() => i !== activeIndex && setActive(i)}
                 // Keep focus in the input so the combobox keeps working after a click.
                 onMouseDown={(e) => e.preventDefault()}

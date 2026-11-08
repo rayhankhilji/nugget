@@ -53,7 +53,7 @@ async function say(container: HTMLElement, text: string) {
     Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(area, text);
     area.dispatchEvent(new Event("input", { bubbles: true }));
   });
-  await click(byText(container, "button", "Send"));
+  await click(container.querySelector<HTMLButtonElement>('button[aria-label="Send"]'));
   await flush();
 }
 

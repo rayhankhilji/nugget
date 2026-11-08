@@ -5,6 +5,7 @@
  * navigates. It tolerates partial input, so it can render a reply while it streams in (an
  * unterminated code fence renders as an open code block).
  */
+import { StreamWords } from "./Live";
 import { Fragment, useMemo, type MouseEvent, type ReactNode } from "react";
 import { textDir } from "../bidi";
 import { isOpenableUrl } from "../api";
@@ -245,6 +246,8 @@ interface Ctx {
   cite?: CitationLinks;
   /** Inside a link label: no nested links or citation buttons. */
   inLink?: boolean;
+  /** While a reply streams: words render one span each, so new ones fade in (StreamWords). */
+  words?: boolean;
 }
 
 /** The URL if the link may be offered as clickable: `https:` only, and acceptable to `open_url`. */
@@ -304,7 +307,7 @@ export function parseInline(s: string, ctx: Ctx, depth = 0): ReactNode[] {
   let buf = "";
   let key = 0;
   const flush = () => {
-    if (buf) out.push(buf);
+    if (buf) out.push(ctx.words ? <StreamWords key={`w${key++}`} text={buf} /> : buf);
     buf = "";
   };
   const push = (n: ReactNode) => {
@@ -595,12 +598,15 @@ export function Markdown({
   text,
   onOpenLink,
   citations,
+  streaming = false,
 }: {
   text: string;
+  /** The reply is still arriving: new words fade in as they come. */
+  streaming?: boolean;
   /** Called for clickable (`https:`) links; without it links render as text. */
   onOpenLink?: (url: string, label: string) => void;
   citations?: CitationLinks;
 }) {
   const blocks = useMemo(() => parseBlocks(text), [text]);
-  return <div className="md">{renderBlocks(blocks, { onOpenLink, cite: citations })}</div>;
+  return <div className="md">{renderBlocks(blocks, { onOpenLink, cite: citations, words: streaming })}</div>;
 }

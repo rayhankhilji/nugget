@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { flushSync } from "react-dom";
 import { cloudApi, deviceTimeZone, type CloudAction, type CloudActionKind } from "../../cloud";
 import { errorMessage } from "../../api";
 import { useAsync } from "../../hooks";
@@ -70,6 +71,18 @@ function prefill(a: CloudAction, field: string): string {
   return "";
 }
 
+/**
+ * Run a queue change as a view transition where the webview has them: the approved row collapses
+ * (height and opacity, 220ms) and Undo brings it back. Instant under reduced motion, or without
+ * the API (the change still happens).
+ */
+function withTransition(change: () => void): void {
+  const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown };
+  const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  if (!doc.startViewTransition || reduced) return change();
+  doc.startViewTransition(() => flushSync(change));
+}
+
 export interface Approvals {
   pending: CloudAction[];
   appOf: (slug: string) => { name: string; logo: string | null };
@@ -104,7 +117,7 @@ export function useApprovals(enabled: boolean, tick: number, onDone: (status: st
 
   const approve = (a: CloudAction) => {
     setError(null);
-    holdApproval(a, (r) => {
+    withTransition(() => holdApproval(a, (r) => {
       if (r.ok) {
         onDone(
           r.action.status === "failed"
@@ -119,14 +132,15 @@ export function useApprovals(enabled: boolean, tick: number, onDone: (status: st
         onDone(t("today.feedbackFailed", { error: errorMessage(r.error) }));
       }
       list.reload();
-    });
+    }));
     showToast({
       message: t(DONE[a.kind] ?? "needs.actions.sent", { summary: a.summary }),
       action: {
         label: t("toast.undo"),
-        run: () => {
-          if (undoApproval(a.id)) showToast({ message: t("needs.actions.undone") });
-        },
+        run: () =>
+          withTransition(() => {
+            if (undoApproval(a.id)) showToast({ message: t("needs.actions.undone") });
+          }),
       },
     });
   };
@@ -191,7 +205,7 @@ export function ApprovalRows({ approvals, selected, onSelect }: { approvals: App
         const target = approvals.appOf(a.toolkit);
         return (
           <li key={a.id}>
-            <button type="button" className="needs-item action-row" data-action={a.id} aria-current={a.id === selected ? "true" : undefined} onClick={() => onSelect(a.id)}>
+            <button type="button" className="needs-item action-row" style={{ viewTransitionName: `row-${a.id.replace(/[^\w-]/g, "")}` }} data-action={a.id} aria-current={a.id === selected ? "true" : undefined} onClick={() => onSelect(a.id)}>
               <AppLogo app={target} />
               <span className="needs-item-kind">
                 {t(KIND[a.kind] ?? "needs.actions.kind.other")} · {t("needs.actions.in", { app: target.name })}
@@ -289,23 +303,10 @@ export function ActionPane({ a, approvals }: { a: CloudAction; approvals: Approv
         <p className="note note-warn">{t("needs.actions.denied", { reason: a.reason ?? "" })}</p>
       ) : (
         <div className="today-card-footer action-footer">
+          {/* Destructive on its own at the start; the primary action ends the row, where the eye ends. */}
           <button
             type="button"
-            className="btn btn-primary"
-            disabled={busy !== null}
-            onClick={onApprove}
-            data-shortcut="primary"
-            aria-label={t("needs.actions.approveLabel", { summary: a.summary })}
-            aria-keyshortcuts={comboAria(APPROVE)}
-          >
-            {t("needs.actions.approve")}
-          </button>
-          <kbd className="keycap" aria-hidden="true" dir="ltr">
-            {comboLabel({ ...APPROVE, key: "↵" })}
-          </kbd>
-          <button
-            type="button"
-            className="btn btn-ghost"
+            className="btn btn-ghost btn-reject"
             disabled={busy !== null}
             onClick={onReject}
             data-shortcut="reject"
@@ -318,16 +319,6 @@ export function ActionPane({ a, approvals }: { a: CloudAction; approvals: Approv
             ⌫
           </kbd>
           <span className="action-footer-gap" />
-          {editable.length > 0 && (
-            <>
-              <button type="button" className="btn btn-ghost" disabled={busy !== null} onClick={() => setEditing(true)} data-shortcut="accept" aria-keyshortcuts={comboAria(EDIT)}>
-                {t("needs.edit.button")}
-              </button>
-              <kbd className="keycap" aria-hidden="true" dir="ltr">
-                {comboLabel(EDIT)}
-              </kbd>
-            </>
-          )}
           <button
             type="button"
             className="btn btn-ghost"
@@ -341,6 +332,30 @@ export function ActionPane({ a, approvals }: { a: CloudAction; approvals: Approv
           </button>
           <kbd className="keycap" aria-hidden="true" dir="ltr">
             {comboLabel(SNOOZE)}
+          </kbd>
+          {editable.length > 0 && (
+            <>
+              <button type="button" className="btn btn-ghost" disabled={busy !== null} onClick={() => setEditing(true)} data-shortcut="accept" aria-keyshortcuts={comboAria(EDIT)}>
+                {t("needs.edit.button")}
+              </button>
+              <kbd className="keycap" aria-hidden="true" dir="ltr">
+                {comboLabel(EDIT)}
+              </kbd>
+            </>
+          )}
+          <button
+            type="button"
+            className="btn btn-primary"
+            disabled={busy !== null}
+            onClick={onApprove}
+            data-shortcut="primary"
+            aria-label={t("needs.actions.approveLabel", { summary: a.summary })}
+            aria-keyshortcuts={comboAria(APPROVE)}
+          >
+            {t("needs.actions.approve")}
+          </button>
+          <kbd className="keycap" aria-hidden="true" dir="ltr">
+            {comboLabel({ ...APPROVE, key: "↵" })}
           </kbd>
         </div>
       )}
@@ -402,11 +417,12 @@ function ActionEditor({
       })}
       <ErrorNote error={error} />
       <div className="today-card-footer action-footer">
-        <button type="submit" className="btn btn-primary" disabled={busy}>
-          {busy ? <Spinner /> : t("needs.edit.save")}
-        </button>
         <button type="button" className="btn btn-ghost" onClick={onCancel} disabled={busy}>
           {t("common.cancel")}
+        </button>
+        <span className="action-footer-gap" />
+        <button type="submit" className="btn btn-primary" disabled={busy}>
+          {busy ? <Spinner /> : t("needs.edit.save")}
         </button>
       </div>
     </form>

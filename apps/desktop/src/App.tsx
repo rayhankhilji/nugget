@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type KeyboardEvent, type RefObject } from "react";
 import { api, chatHistory, events, errorMessage, isOpenableUrl, proactiveApi, proactiveEvents, type ConnectionInfo, type PageId, type StoredConversation } from "./api";
 import { useEvent } from "./hooks";
 import { requestChatAsk, requestChatOpen, requestNewChat, requestSearch, requestSearchState, usePendingPage } from "./hooks.nav";
@@ -6,6 +6,7 @@ import { comboAria, comboLabel, digitOf, hasMod, isComposing, isTypingTarget, le
 import { formatList, useT, type MessageKey } from "./i18n";
 import { Wordmark } from "./components/Logo";
 import { Toaster } from "./components/Toast";
+import { useTween } from "./components/Num";
 import { APPROVALS_CHANGED, needsTotal, useHeldApprovals } from "./pages/today/approvals";
 import { TrialModal, TrialRow } from "./components/Trial";
 import { SyncPill } from "./components/SyncPill";
@@ -404,6 +405,7 @@ export function App() {
   };
 
   const [advancedOpen, setAdvancedOpen] = useState(false);
+  const navRef = useRef<HTMLElement>(null);
   const navItem = (p: PageDef) => {
     const i = PAGES.indexOf(p);
     const combo = pageCombo(p, i);
@@ -420,7 +422,7 @@ export function App() {
         >
           {p.icon && <Icon name={p.icon} />}
           {label}
-          {p.id === "needs" && needsCount > 0 && <span className="nav-count">{formatCount(needsCount)}</span>}
+          {p.id === "needs" && needsCount > 0 && <NavCount n={needsCount} format={formatCount} />}
         </button>
       </li>
     );
@@ -457,7 +459,8 @@ export function App() {
           </kbd>
         </button>
         {inSettings ? (
-          <nav aria-label={t("app.navGroup.settings")} onKeyDown={onNavKey} className="nav-settings">
+          <nav aria-label={t("app.navGroup.settings")} onKeyDown={onNavKey} className="nav-settings nav-pill-host" ref={navRef}>
+            <NavPill host={navRef} page={page} />
             <button type="button" className="nav-item nav-back" onClick={() => go(lastMain.current)}>
               <span className="flip-rtl">
                 <Icon name="back" />
@@ -487,7 +490,8 @@ export function App() {
             <SidebarSettings onSetup={() => setOnboarding(true)} />
           </nav>
         ) : (
-          <nav aria-label={t("app.navLabel")} onKeyDown={onNavKey}>
+          <nav aria-label={t("app.navLabel")} onKeyDown={onNavKey} className="nav-pill-host" ref={navRef}>
+            <NavPill host={navRef} page={page} />
             <ul>{PAGES.filter((p) => p.place === "main").map(navItem)}</ul>
             <div>
               <div className="nav-group-head">
@@ -578,6 +582,53 @@ export function App() {
       <TrialModal />
     </div>
   );
+}
+
+/**
+ * The Needs you count: it tweens to a new value, and pops once when it goes up (something new
+ * needs you). Each increase pops once; a decrease or a re-render doesn't.
+ */
+function NavCount({ n, format }: { n: number; format: (n: number) => string }) {
+  const shown = useTween(n);
+  const prev = useRef(n);
+  const [pop, setPop] = useState(0);
+  useEffect(() => {
+    if (n > prev.current) setPop((x) => x + 1);
+    prev.current = n;
+  }, [n]);
+  return (
+    <span key={pop} className={pop ? "nav-count is-new" : "nav-count"}>
+      {format(Math.round(shown))}
+    </span>
+  );
+}
+
+/**
+ * The sidebar's selection: one pill that slides (a 220ms spring) to the current page's item,
+ * instead of each item painting its own background. Hidden when no item in this nav is current.
+ */
+function NavPill({ host, page }: { host: RefObject<HTMLElement | null>; page: PageId }) {
+  const [box, setBox] = useState<{ y: number; h: number } | null>(null);
+  useEffect(() => {
+    const nav = host.current;
+    if (!nav) return;
+    const place = () => {
+      const item = nav.querySelector<HTMLElement>('.nav-item[aria-current="page"]');
+      if (!item || item.offsetParent === null) return setBox(null);
+      const a = item.getBoundingClientRect();
+      const b = nav.getBoundingClientRect();
+      setBox({ y: a.top - b.top + nav.scrollTop, h: a.height });
+    };
+    place();
+    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(place);
+    ro?.observe(nav);
+    nav.addEventListener("toggle", place, true);
+    return () => {
+      ro?.disconnect();
+      nav.removeEventListener("toggle", place, true);
+    };
+  }, [host, page]);
+  return <span className="nav-pill" aria-hidden="true" style={box ? { transform: `translateY(${box.y}px)`, height: box.h, opacity: 1 } : { opacity: 0, height: 0 }} />;
 }
 
 function ConnectionPill({ conn }: { conn: Connection }) {

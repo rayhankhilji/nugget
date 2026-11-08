@@ -108,3 +108,26 @@ body.quickask-body {
     scroll-behavior: auto !important;
   }
 }
+
+/* Craft pass: a pill question, calm answer text, the live status while Heed works. */
+.quickask-input {
+  border-radius: 999px;
+  padding-inline: 18px;
+  font-size: 16px;
+}
+
+.quickask-form .btn-primary {
+  border-radius: 999px;
+  padding-inline: 18px;
+}
+
+.quickask-text {
+  font-size: var(--fs-body, 15px);
+  line-height: 1.55;
+}
+
+.quickask-sub {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--muted);
+}

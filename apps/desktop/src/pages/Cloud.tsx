@@ -3,6 +3,7 @@ import { CloudError, appName, cloudApi, type BillingInterval, type CloudApp, typ
 import { formatRelative, formatTime } from "../format";
 import { useAsync, useEvent, useNow } from "../hooks";
 import { AppLogo } from "../components/AppLogo";
+import { useTween } from "../components/Num";
 import { requestPage } from "../hooks.nav";
 import { Badge, EmptyState, ErrorNote, Loading, PageHeader, Spinner } from "../components/ui";
 import { formatDate, formatNumber, useT, type TFunction } from "../i18n";
@@ -321,6 +322,7 @@ export function Billing() {
   const maxPlan = offers.find((p) => p.id === "heed_max");
   const current = sub ? offers.find((p) => p.id === sub.plan) : undefined;
   const price = current ? (sub?.interval === "year" ? current.annual_gbp : current.monthly_gbp) : null;
+  const usedShown = Math.round(useTween(me.data?.usage.smart_asks_used ?? 0));
   const upgradeTo = sub && sub.plan !== "heed_max" && me.data?.billing !== false ? maxPlan : undefined;
   const preview = useAsync(
     () => (upgradeTo && sub ? cloudApi.billingPreview(upgradeTo.id, sub.interval === "year" ? "year" : "month").catch(() => null) : Promise.resolve(null)),
@@ -382,7 +384,7 @@ export function Billing() {
           {ent && (
             <div className="usage">
               <span className="usage-label">
-                {t("cloud.billing.usage.label")} <span className="usage-numbers">{t("cloud.billing.usage.count", { used: formatNumber(me.data.usage.smart_asks_used), limit: formatNumber(ent.smart_asks_per_month) })}</span>
+                {t("cloud.billing.usage.label")} <span className="usage-numbers">{t("cloud.billing.usage.count", { used: formatNumber(usedShown), limit: formatNumber(ent.smart_asks_per_month) })}</span>
               </span>
               <span className="meter" aria-hidden="true">
                 <b style={{ width: `${Math.min(100, (100 * me.data.usage.smart_asks_used) / Math.max(1, ent.smart_asks_per_month))}%` }} />

@@ -17,7 +17,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { startBridge } from "./bridge.mjs";
 import { REPO, locateNuggetd, startDaemon } from "./daemon.mjs";
-import { NOW, TIMEZONE, QUICK_ASK, cloudFixture } from "./fixtures/day.mjs";
+import { CHAT, NOW, TIMEZONE, QUICK_ASK, cloudFixture } from "./fixtures/day.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const DESKTOP = path.resolve(here, "..");
@@ -57,6 +57,120 @@ const SELF_RUN = {
     ],
   }),
 };
+
+/**
+ * The review set (SHOTS_SET=review SHOTS_PHASE=before|after): the screens the founder compares,
+ * each light and dark, as WebP in docs/brand/review/<phase>/.
+ */
+const REVIEW = [
+  { name: "home", page: "today", ready: (p) => p.locator(".brief-prose").first().waitFor() },
+  {
+    name: "chat",
+    page: "chat",
+    chat: true,
+    async ready(p) {
+      await p.locator("bdi.nav-recent", { hasText: "Halcyon launch plan" }).click();
+      await p.getByText("Draft a two-line update", { exact: false }).first().waitFor();
+      const box = p.locator("textarea, input[type=text]").last();
+      await box.fill(CHAT.live);
+      await box.press("Enter");
+      await sleep(600);
+    },
+  },
+  { name: "quickask", url: "quickask.html", viewport: { width: 680, height: 460 }, ready: (p) => QUICK_ASK_READY(p) },
+  { name: "needs", page: "needs", ready: (p) => p.locator(".needs-pane").first().waitFor() },
+  {
+    name: "cmdk",
+    page: "today",
+    async ready(p) {
+      await p.locator(".brief-prose").first().waitFor();
+      await p.keyboard.press("Meta+K");
+      await p.getByRole("combobox").fill("harbourline retainer");
+      await p.locator(".palette-section-head", { hasText: "Mail" }).waitFor();
+    },
+  },
+  { name: "connections", page: "connections", ready: (p) => p.getByText("Slack").first().waitFor() },
+  { name: "account", page: "account", ready: (p) => p.locator(".cloud-subscription").waitFor() },
+  { name: "onboarding", page: "today", onboarding: true, signedOut: true, ready: (p) => p.locator(".ob-fork").waitFor() },
+];
+
+// Motion clips (SHOTS_SET=motion → docs/brand/motion/<name>.mp4): `ready` sets the scene, `play` is filmed.
+const MOTION = [
+  {
+    name: "approve-undo",
+    page: "needs",
+    ready: (p) => p.locator(".needs-pane").first().waitFor(),
+    async play(p) {
+      await sleep(700);
+      await p.getByRole("button", { name: /^Approve/ }).first().click();
+      await sleep(1600);
+      await p.getByRole("button", { name: "Undo" }).click();
+      await sleep(1400);
+    },
+  },
+  {
+    name: "cmdk",
+    page: "today",
+    ready: (p) => p.locator(".brief-prose").first().waitFor(),
+    async play(p) {
+      await sleep(600);
+      await p.keyboard.press("Meta+K");
+      await sleep(500);
+      await p.getByRole("combobox").pressSequentially("harbourline retainer", { delay: 70 });
+      await sleep(900);
+      await p.keyboard.press("ArrowDown");
+      await sleep(250);
+      await p.keyboard.press("ArrowDown");
+      await sleep(900);
+    },
+  },
+  {
+    name: "quickask-stream",
+    url: "quickask.html",
+    viewport: { width: 680, height: 460 },
+    theme: "dark",
+    ready: () => {},
+    async play(p) {
+      const box = p.getByRole("searchbox", { name: en["quickAsk.inputLabel"] });
+      await sleep(400);
+      await box.pressSequentially(QUICK_ASK.question, { delay: 30 });
+      await box.press("Enter");
+      await sleep(1600);
+      const id = QUICK_ASK.started.stream_id;
+      for (const word of QUICK_ASK.answer.match(/\S+\s*/g)) {
+        await p.evaluate(([e, d]) => window.__E2E_EMIT__(e, d), ["nugget:chat-delta", { stream_id: id, text: word }]);
+        await sleep(45);
+      }
+      await p.evaluate(([e, d]) => window.__E2E_EMIT__(e, d), ["nugget:chat-done", { stream_id: id, error: null, input_tokens: 812, output_tokens: 96 }]);
+      await sleep(1200);
+    },
+  },
+  {
+    name: "sidebar-nav",
+    page: "today",
+    ready: (p) => p.locator(".brief-prose").first().waitFor(),
+    async play(p) {
+      await sleep(500);
+      for (const name of ["Needs you", "Search", "Connections", "Home"]) {
+        await p.locator(".sidebar .nav-item", { hasText: name }).first().click();
+        await sleep(750);
+      }
+    },
+  },
+];
+
+async function QUICK_ASK_READY(p) {
+  const box = p.getByRole("searchbox", { name: en["quickAsk.inputLabel"] });
+  await box.fill(QUICK_ASK.question);
+  await box.press("Enter");
+  await sleep(300);
+  const id = QUICK_ASK.started.stream_id;
+  for (const word of QUICK_ASK.answer.match(/\S+\s*/g)) {
+    await p.evaluate(([e, d]) => window.__E2E_EMIT__(e, d), ["nugget:chat-delta", { stream_id: id, text: word }]);
+  }
+  await p.evaluate(([e, d]) => window.__E2E_EMIT__(e, d), ["nugget:chat-done", { stream_id: id, error: null, input_tokens: 812, output_tokens: 96 }]);
+  await p.locator(".quickask-answer:not([aria-busy=true])").first().waitFor();
+}
 
 const SHOTS = [
   { name: "home-light", theme: "light", page: "today", ready: (p) => p.locator(".brief-prose").first().waitFor() },
@@ -185,7 +299,13 @@ async function main() {
   }
   const overlayCss = [...fs.readFileSync(path.join(DIST, "overlay.html"), "utf8").matchAll(/href="([^"]+\.css)"/g)].map((m) => m[1]);
   const sky = `/assets/${fs.readdirSync(path.join(DIST, "assets")).find((f) => /^sky-.*\.webp$/.test(f))}`;
-  const shots = SHOTS.filter((s) => ONLY.size === 0 || ONLY.has(s.name));
+  const review = process.env.SHOTS_SET === "review";
+  const motion = process.env.SHOTS_SET === "motion";
+  const phase = process.env.SHOTS_PHASE || "after";
+  const outDir = motion ? path.join(OUT, "..", "motion") : review ? path.join(OUT, "..", "review", phase) : OUT;
+  const all = motion ? MOTION.map((s) => ({ theme: "light", ...s })) : review ? REVIEW.flatMap((s) => ["light", "dark"].map((theme) => ({ ...s, theme, name: `${s.name}-${theme}`, webp: true }))) : SHOTS;
+  const shots = all.filter((s) => ONLY.size === 0 || ONLY.has(s.name));
+  fs.mkdirSync(outDir, { recursive: true });
   fs.mkdirSync(OUT, { recursive: true });
 
   const work = fs.mkdtempSync(path.join(os.tmpdir(), "heed-brand-"));
@@ -200,7 +320,8 @@ async function main() {
         locale: "en-GB",
         timezoneId: TIMEZONE,
         colorScheme: shot.theme,
-        reducedMotion: "reduce",
+        reducedMotion: shot.play ? "no-preference" : "reduce",
+        ...(shot.play ? { recordVideo: { dir: work, size: shot.viewport ?? VIEWPORT } } : {}),
       });
       await ctx.addInitScript({ path: path.join(here, "tauri-shim.js") });
       // The founder and the website are Mac-first: shortcut hints read ⌘↵, ⌘K, ⌘, (isMac()).
@@ -211,6 +332,14 @@ async function main() {
       const fixture = cloudFixture();
       if (shot.signedOut) fixture.cloud_session = () => ({ configured: true, signed_in: false, email: null });
       if (shot.selfRun) Object.assign(fixture, SELF_RUN);
+      if (shot.chat) {
+        Object.assign(fixture, {
+          providers_list: () => CHAT.providers,
+          chat_history_load: () => CHAT.conversations,
+          chat_history_save: () => null,
+          chat: () => ({ stream_id: "live-1", provider: "chatgpt" }),
+        });
+      }
       await ctx.route("**/invoke", async (route) => {
         let body = {};
         try {
@@ -239,13 +368,25 @@ async function main() {
         await shot.ready(page);
         await settle(page);
         if (errors.length) throw new Error(`page errors: ${JSON.stringify(errors)}`);
-        const png = path.join(OUT, `${shot.name}.png`);
-        const webp = path.join(OUT, `${shot.name}.webp`);
+        if (shot.play) {
+          const t0 = Date.now();
+          await shot.play(page);
+          const secs = ((Date.now() - t0) / 1000 + 0.3).toFixed(2);
+          await ctx.close();
+          const mp4 = path.join(outDir, `${shot.name}.mp4`);
+          // Keep only the filmed part (the tail), 960 wide, no audio, small enough to commit.
+          const r = spawnSync("ffmpeg", ["-loglevel", "error", "-y", "-sseof", `-${secs}`, "-i", await page.video().path(), "-an", "-vf", "scale=960:-2,fps=30", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "30", "-preset", "slow", "-movflags", "+faststart", mp4]);
+          if (r.status !== 0) throw new Error(`ffmpeg failed: ${r.stderr}`);
+          log(`${path.basename(mp4)} (${(fs.statSync(mp4).size / 1024).toFixed(0)} KB)`);
+          continue;
+        }
+        const png = path.join(outDir, `${shot.name}.png`);
+        const webp = path.join(outDir, `${shot.name}.webp`);
         fs.rmSync(png, { force: true });
         fs.rmSync(webp, { force: true });
         await page.screenshot({ path: png, animations: "disabled", caret: "hide" });
         let file = png;
-        if (fs.statSync(png).size > BUDGET) {
+        if (shot.webp || fs.statSync(png).size > BUDGET) {
           const r = spawnSync("python3", ["-c", `from PIL import Image\nfor q in (90, 84, 78, 70):\n  Image.open("${png}").save("${webp}", "WEBP", quality=q, method=6)\n  import os\n  if os.path.getsize("${webp}") <= ${BUDGET}: break`]);
           if (r.status !== 0) throw new Error(`WebP conversion failed: ${r.stderr}`);
           fs.rmSync(png);

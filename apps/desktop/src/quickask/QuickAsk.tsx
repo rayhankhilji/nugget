@@ -22,6 +22,7 @@ import { citedNumbers, groupSources, splitCitations, withheldNotice } from "../c
 import { Announce, useAnnouncer } from "../components/Announce";
 import { itemFileName } from "../components/Provenance";
 import { describeError, Spinner } from "../components/ui";
+import { LiveStatus, StreamWords } from "../components/Live";
 import { useEvent, useOpener } from "../hooks";
 import { useLocale, useT } from "../i18n";
 import { textDir } from "../bidi";
@@ -317,7 +318,11 @@ export function QuickAsk() {
               <div className="quickask-text" dir={textDir(answer.text)}>
                 {splitCitations(answer.text, valid).map((p, i) =>
                   p.kind === "text" ? (
-                    <span key={i}>{p.text}</span>
+                    streaming ? (
+                      <StreamWords key={i} text={p.text} />
+                    ) : (
+                      <span key={i}>{p.text}</span>
+                    )
                   ) : (
                     <button
                       key={i}
@@ -332,9 +337,7 @@ export function QuickAsk() {
                 )}
               </div>
             ) : (
-              <p className="muted">
-                <Spinner label={t("quickAsk.thinking")} /> {t("quickAsk.thinking")}
-              </p>
+              <LiveStatus label={t("quickAsk.thinking")} />
             )}
             {sources.length > 0 && (
               <>

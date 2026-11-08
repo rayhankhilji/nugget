@@ -342,3 +342,277 @@ h6.md-heading {
   gap: 0.5rem;
   margin-top: 0.5rem;
 }
+
+/* ---- Craft pass: Chat as a calm conversation (bubbles, a centred column, a pill composer). ---- */
+.chat-log {
+  gap: var(--space-5);
+}
+
+.chat-log > ol,
+.chat-log > ul,
+.chat-log .msg {
+  max-width: 680px;
+  margin-inline: auto;
+  width: 100%;
+}
+
+.msg {
+  position: relative;
+  display: grid;
+  gap: 6px;
+}
+
+.msg-user {
+  justify-items: end;
+}
+
+.msg-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 24px;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+
+.msg-user .msg-meta {
+  display: none;
+}
+
+.msg-body,
+.msg-body.msg-md {
+  max-width: 100%;
+  padding: 12px 16px;
+  border-radius: 14px;
+  font-size: 16px;
+  line-height: 1.6;
+  letter-spacing: -0.005em;
+  color: var(--text);
+}
+
+.msg-assistant .msg-body {
+  background: var(--surface);
+  box-shadow: var(--elev-raised);
+}
+
+.msg-user .msg-body {
+  max-width: 82%;
+  background: color-mix(in srgb, var(--heed-ink) 7%, var(--surface-2));
+  box-shadow: none;
+}
+
+@media (prefers-color-scheme: dark) {
+  .msg-assistant .msg-body {
+    background: var(--heed-surface);
+  }
+
+  .msg-user .msg-body {
+    background: color-mix(in srgb, #fff 9%, var(--heed-surface));
+  }
+}
+
+/* Message actions stay out of the way until the message is hovered or focused (120ms). */
+.msg-actions {
+  margin-inline-start: auto;
+  opacity: 0;
+  transition: opacity 120ms var(--ease-out);
+}
+
+.msg:hover .msg-actions,
+.msg:focus-within .msg-actions {
+  opacity: 1;
+}
+
+.msg .chat-sources {
+  max-width: 100%;
+}
+
+/* The composer: one pill pinned under the conversation; the send button fills when there's text. */
+.composer {
+  position: sticky;
+  inset-block-end: var(--space-4);
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+  max-width: 680px;
+  width: 100%;
+  margin-inline: auto;
+  padding: 6px 6px 6px 20px;
+  border: 0;
+  border-radius: 26px;
+  background: var(--surface);
+  box-shadow: var(--elev-float);
+}
+
+.composer:focus-within {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--heed-signal) 55%, transparent), var(--elev-float);
+}
+
+.composer textarea {
+  flex: 1;
+  min-height: 40px;
+  max-height: 200px;
+  padding: 9px 0;
+  border: 0;
+  background: transparent;
+  resize: none;
+  field-sizing: content;
+  font-size: 16px;
+  line-height: 1.4;
+  box-shadow: none;
+}
+
+.composer textarea:focus,
+.composer textarea:focus-visible {
+  outline: none;
+}
+
+.composer-send {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--heed-ink) 8%, transparent);
+  color: var(--muted);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-2) var(--ease-out),
+    color var(--dur-2) var(--ease-out),
+    transform var(--dur-2) var(--spring);
+}
+
+.composer-send.is-ready {
+  background: var(--accent);
+  color: var(--accent-contrast);
+  transform: scale(1.04);
+}
+
+.composer-send.is-stop {
+  background: var(--heed-ink);
+  color: var(--heed-canvas);
+}
+
+.composer-send:disabled {
+  cursor: default;
+}
+
+.composer-send:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.composer-stop-glyph {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: currentColor;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .msg-actions,
+  .composer-send {
+    transition: none;
+  }
+
+  .composer-send.is-ready {
+    transform: none;
+  }
+}
+
+/* ---- Craft pass, round 2: quieter chrome around the conversation. ---- */
+
+/* The settings for a chat are tools, not headlines: borderless, small, muted until hovered. */
+.page-chat .page-header .field-inline {
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+
+.page-chat .page-header select {
+  min-height: 28px;
+  padding-block: 2px;
+  border-color: transparent;
+  background-color: transparent;
+  font-size: 13px;
+  color: var(--text-2, var(--text));
+}
+
+.page-chat .page-header select:hover {
+  border-color: var(--border);
+}
+
+/* Recent chats: a quiet list, no rule, no shouting title. */
+.chat-history {
+  width: 200px;
+  border-inline-end: 0;
+}
+
+.chat-history-title {
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+/* Replies read as text on the canvas; only your own messages sit in a bubble. */
+.msg-assistant .msg-body,
+.msg-assistant .msg-body.msg-md {
+  padding-inline: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+@media (prefers-color-scheme: dark) {
+  .msg-assistant .msg-body {
+    background: transparent;
+  }
+}
+
+/* Who answered is said once for screen readers; the actions sit under the reply. */
+.msg-assistant .msg-who {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.msg-assistant > * {
+  order: 2;
+}
+
+.msg-assistant > .msg-body {
+  order: 0;
+}
+
+.msg-assistant > .msg-meta {
+  order: 1;
+  min-height: 0;
+}
+
+/* Sources: hairline rows under the reply, not a stack of boxes. */
+.msg .chat-citations {
+  gap: 0;
+}
+
+.msg .chat-citations .citation {
+  padding: 6px 0;
+  border: 0;
+  border-block-end: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  font-size: 13px;
+}
+
+.msg .chat-citations .citation:last-child {
+  border-block-end: 0;
+}
+
+.msg .chat-sources-title {
+  font-size: var(--fs-xs);
+  font-weight: 500;
+}

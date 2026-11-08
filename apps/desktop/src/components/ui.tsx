@@ -3,7 +3,7 @@ import { ApiError } from "../api";
 import { useT } from "../i18n";
 import "../styles-pages.css";
 
-export function PageHeader({ title, description, actions, count }: { title: string; description?: ReactNode; actions?: ReactNode; count?: string }) {
+export function PageHeader({ title, description, actions, count }: { title: string; description?: ReactNode; actions?: ReactNode; count?: ReactNode }) {
   return (
     <header className="page-header">
       <div>
@@ -106,10 +106,7 @@ export function Loading({ label, lines = 3 }: { label?: string; lines?: number }
   const t = useT();
   return (
     <div className="pg-loading" role="status" aria-live="polite">
-      <span className="pg-loading-label">
-        <span className="spinner" aria-hidden="true" />
-        {label ?? t("common.loading")}
-      </span>
+      <span className="pg-loading-label visually-hidden">{label ?? t("common.loading")}</span>
       <div className="pg-loading" aria-hidden="true">
         {Array.from({ length: lines }, (_, i) => (
           <span key={i} className="pg-skeleton" />

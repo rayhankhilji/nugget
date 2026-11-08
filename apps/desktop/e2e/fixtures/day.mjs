@@ -297,3 +297,46 @@ export function cloudFixture() {
     retrieve_ask: () => QUICK_ASK.started,
   };
 }
+
+/** A saved Chat conversation (six messages) and a provider to answer the next one. */
+export const CHAT = {
+  providers: [{ id: "chatgpt", kind: "openai_responses", model: "gpt-4.1", locality: "cloud", tiers: ["synthesis", "light"], capabilities: null }],
+  conversations: [
+    {
+      id: "conv-halcyon",
+      title: "Halcyon launch plan",
+      updated_at: Date.parse(NOW) - 25 * 60_000,
+      messages: [
+        { role: "user", text: "What's still open for the Halcyon launch on the 14th?" },
+        {
+          role: "assistant",
+          text: "Three things are still open. Priya needs a yes on the date by lunch today [1], the print proofs get signed off at the 14:00 press check [2], and the retailer shelf mock-ups are still in progress on the checklist [3].",
+          provider: "chatgpt",
+          state: "done",
+          citations: [
+            { n: 1, item: { source: "gmail", key: "m-4471" }, chunk_id: 1, title: "Re: Halcyon launch timing", url: null },
+            { n: 2, item: { source: "googlecalendar", key: "e-91" }, chunk_id: 2, title: "Halcyon print check", url: null },
+            { n: 3, item: { source: "notion", key: "n-310" }, chunk_id: 3, title: "Halcyon: launch checklist", url: null },
+          ],
+        },
+        { role: "user", text: "Who's doing the shelf mock-ups?" },
+        {
+          role: "assistant",
+          text: "Marco owns them. He said on Friday he'd have the first round by Wednesday, and Leah is reviewing them for the retailer pack [1].",
+          provider: "chatgpt",
+          state: "done",
+          citations: [{ n: 1, item: { source: "slack", key: "s-7802" }, chunk_id: 4, title: "#halcyon", url: null }],
+        },
+        { role: "user", text: "Draft a two-line update I can send Priya after the press check." },
+        {
+          role: "assistant",
+          text: "Here's a draft:\n\n> Hi Priya, proofs are signed off and the 14th holds. Shelf mock-ups land Wednesday; I'll send them the moment they're in.\n\nWant me to put it in your outbox for 15:00?",
+          provider: "chatgpt",
+          state: "done",
+        },
+      ],
+    },
+  ],
+  /** The next question, left streaming so the live status shows. */
+  live: "And what did Tom say about the SOW?",
+};

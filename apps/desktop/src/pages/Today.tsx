@@ -41,6 +41,7 @@ import { cloudApi, type CloudBrief } from "../cloud";
 import { useCloudSignedIn } from "../cloudSignedIn";
 import { HomeComposer } from "./today/HomeComposer";
 import { TrialCard } from "../components/Trial";
+import { Num } from "../components/Num";
 import { LearnedLines, LearningPanel, type Forget } from "./today/Learning";
 import {
   SNOOZE_CHOICES,
@@ -271,7 +272,7 @@ function TodayPage({ view }: { view: "home" | "needs" }) {
   return (
     <SourcesContext.Provider value={sourceMap}>
       <div className="page page-needs">
-        <PageHeader title={t("today.inbox")} count={total > 0 ? formatNumber(total) : undefined} description={t("needs.description")} actions={refreshButton} />
+        <PageHeader title={t("today.inbox")} count={total > 0 ? <Num value={total} format={formatNumber} /> : undefined} description={t("needs.description")} actions={refreshButton} />
         <ErrorNote error={refreshError} />
         <p className="visually-hidden" role="status" aria-live="polite">
           {status}
