@@ -22,7 +22,7 @@ tracing.workspace = true
 url = "2.5"
 # Time zone conversion for calendar events. The tz database is bundled so rendering does not
 # depend on the host having /usr/share/zoneinfo.
-jiff = { version = "0.2", default-features = false, features = ["std", "tzdb-bundle-always"] }
+jiff = { version = "1.0", default-features = false, features = ["std", "tzdb-bundle-always"] }
 
 [dev-dependencies]
 nugget-connector = { workspace = true, features = ["testkit"] }
